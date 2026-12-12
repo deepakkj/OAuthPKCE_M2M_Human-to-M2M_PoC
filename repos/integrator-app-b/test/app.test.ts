@@ -78,6 +78,8 @@ interface Harness {
   state: {
     tokenGrants: string[];
     revokeCalls: number;
+    revokeBodies: string[];
+    expectedNonce: string | null;
     installBodies: string[];
     installAuth: (string | null)[];
     accountsMode: Mode;
@@ -97,6 +99,8 @@ async function makeHarness(): Promise<Harness> {
   const state: Harness['state'] = {
     tokenGrants: [],
     revokeCalls: 0,
+    revokeBodies: [],
+    expectedNonce: null,
     installBodies: [],
     installAuth: [],
     accountsMode: 'ok',
@@ -121,6 +125,7 @@ async function makeHarness(): Promise<Harness> {
 
     if (url.includes('/protocol/openid-connect/revoke')) {
       state.revokeCalls += 1;
+      state.revokeBodies.push(body);
       return jsonResponse(200, {});
     }
     if (url.includes('/protocol/openid-connect/token')) {
@@ -134,7 +139,7 @@ async function makeHarness(): Promise<Harness> {
         return jsonResponse(200, {
           [AT_KEY]: makeJwt({ sub: USER_ID, email: TEST_EMAIL }),
           [RT_KEY]: BOOT_RT,
-          [ID_KEY]: makeJwt({ sub: USER_ID, email: TEST_EMAIL }),
+          [ID_KEY]: makeJwt({ sub: USER_ID, email: TEST_EMAIL, nonce: state.expectedNonce ?? 'unset-nonce' }),
           expires_in: 300,
           scope: 'openid profile:read accounts:read installations:write offline_access',
         });
@@ -242,6 +247,8 @@ describe('integrator-app-b routes (stubbed Keycloak/Core)', () => {
     const h = await fresh();
     const connectRes = await h.app.inject({ method: 'GET', url: '/connect' });
     const state = new URL(connectRes.headers.location as string).searchParams.get('state') as string;
+    const pend = await h.repo.getPending(state);
+    h.state.expectedNonce = pend?.nonce ?? null;
 
     const res = await h.app.inject({ method: 'GET', url: `/auth/callback?code=dummy-code&state=${state}` });
     expect(res.statusCode).toBe(302);
@@ -259,6 +266,11 @@ describe('integrator-app-b routes (stubbed Keycloak/Core)', () => {
     expect(latest?.instCredEnc).not.toContain(INST_CRED);
 
     expect(h.state.revokeCalls).toBe(1);
+    // RFC 7009: credential must travel in the `token` field (regression guard:
+    // sending it under any other field name makes Keycloak 400 and no-op).
+    const revokeForm = new URLSearchParams(h.state.revokeBodies[0] as string);
+    expect(revokeForm.get('token')).toBe(BOOT_RT);
+    expect(revokeForm.get('token_type_hint')).toBeTruthy();
     expect(h.state.tokenGrants).toContain('authorization_code');
     // No scope fields in the installation request body, and the delegated
     // bearer (not the installation credential) was presented.
@@ -297,6 +309,8 @@ describe('integrator-app-b routes (stubbed Keycloak/Core)', () => {
     const h = await fresh();
     const connectRes = await h.app.inject({ method: 'GET', url: '/connect' });
     const state = new URL(connectRes.headers.location as string).searchParams.get('state') as string;
+    const pend2 = await h.repo.getPending(state);
+    h.state.expectedNonce = pend2?.nonce ?? null;
     await h.app.inject({ method: 'GET', url: `/auth/callback?code=dummy-code&state=${state}` });
 
     const res = await h.app.inject({ method: 'POST', url: '/actions/call-accounts' });

@@ -200,7 +200,7 @@ export async function buildApp(deps: BuildDeps): Promise<FastifyInstance> {
 
     if (tk.idt && pending.nonce) {
       const seenNonce = claimStr(tk.idt, 'nonce');
-      if (seenNonce !== null && seenNonce !== pending.nonce) {
+      if (seenNonce !== pending.nonce) {
         return errPage(reply, 400, 'Nonce mismatch on the identity credential. Please reconnect.');
       }
     }

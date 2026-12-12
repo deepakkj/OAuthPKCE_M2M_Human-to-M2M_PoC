@@ -12,7 +12,7 @@ import {
   signValue,
   unsignValue,
 } from '../lib/session.js';
-import { verifyIdJwt, decodeJwt } from '../lib/jwt.js';
+import { verifyIdJwt, verifyAccessJwt } from '../lib/jwt.js';
 import { writeAuditSafe } from '../lib/audit.js';
 
 interface AuthOpts {
@@ -122,11 +122,12 @@ export async function registerAuth(app: FastifyInstance, opts: AuthOpts): Promis
     }
     if (!userId && j.access_token) {
       try {
-        const claims = decodeJwt(j.access_token);
-        userId = String(claims.sub ?? '');
-        email = String(claims.email ?? '');
-        given = String(claims.given_name ?? '');
-        family = String(claims.family_name ?? '');
+        // Verified fallback (JWKS + iss + aud) — never trust unverified claims.
+        const vactor = await verifyAccessJwt(cfg.issuer, j.access_token);
+        userId = vactor.userId;
+        email = vactor.email;
+        given = String(vactor.raw.given_name ?? '');
+        family = String(vactor.raw.family_name ?? '');
       } catch {
         userId = '';
       }

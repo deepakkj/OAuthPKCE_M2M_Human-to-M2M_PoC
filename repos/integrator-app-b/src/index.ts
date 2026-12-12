@@ -8,7 +8,7 @@ const pool = createPool(config.databaseUrl);
 const repo = new PgRepo(pool);
 const app = await buildApp({ config, repo });
 
-await app.listen({ port: config.port, host: '0.0.0.0' });
+await app.listen({ port: config.port, host: '127.0.0.1' });
 console.log(`integrator-app-b listening on http://localhost:${config.port}`);
 
 async function shutdown(): Promise<void> {

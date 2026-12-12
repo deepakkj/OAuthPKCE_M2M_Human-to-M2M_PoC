@@ -138,7 +138,10 @@ export class KeycloakClient {
 
   async revokeRefresh(rt: string): Promise<void> {
     const form = new URLSearchParams();
-    form.set(WIRE.rt, rt);
+    // RFC 7009: the credential travels in the `token` field. Sending it as
+    // refresh_token=... makes Keycloak return 400 "Token not provided" and
+    // the revocation silently no-ops (found by independent tester, live-verified).
+    form.set('token', rt);
     form.set('token_type_hint', WIRE.rt);
     const res = await this.doFetch(this.revokeUrl(), {
       method: 'POST',

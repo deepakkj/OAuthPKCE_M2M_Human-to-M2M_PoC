@@ -248,6 +248,7 @@ export async function registerApi(app: FastifyInstance, opts: RoutesOpts): Promi
       }
 
       reply.code(201);
+      reply.header('cache-control', 'no-store');
       const out: Record<string, unknown> = {
         installation_id: registryId,
         client_id: created.clientId,
