@@ -1,0 +1,15 @@
+{
+  "name": "core-resource-api",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "description": "PoC skeleton only — Fastify resource API + Core App UI. Implementation pending approval (see ../../docs/implementation_plan.md).",
+  "engines": { "node": ">=20" },
+  "scripts": {
+    "dev": "echo 'Not implemented yet — awaiting approval. See ../../docs/implementation_plan.md Phase 2.'",
+    "build": "echo 'Not implemented yet — awaiting approval.'",
+    "db:migrate": "echo 'Not implemented yet — awaiting approval.'",
+    "db:seed": "echo 'Not implemented yet — awaiting approval.'",
+    "test": "echo 'Not implemented yet — awaiting approval.'"
+  }
+}
