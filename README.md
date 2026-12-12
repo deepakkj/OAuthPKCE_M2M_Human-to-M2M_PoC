@@ -18,11 +18,13 @@ users handing API keys to third-party integrators.
 
 ## Status
 
-**Development in progress** (parent-orchestrated, per `docs/implementation_plan.md`):
-Phase 0 (environment) and Phase 1 (Keycloak realm + seed + Admin API verification)
-are complete — Keycloak 26.8.2 runs locally on Java 25 with the `core` realm,
-demo users and fixed clients seeded. Phases 2–5 (the three Node apps) are being
-built against the frozen contracts in `docs/design.md`.
+**Implemented and integration-verified** (parent-orchestrated, per
+`docs/implementation_plan.md`): all four codebases build and pass their test suites
+(core 19, App A 9, App B 18), and a scripted end-to-end run (37 checks) passes —
+Case 1 registration + App A calls, Case 2 picker → consent → installation → App B
+calls, audit assertions, both revocation cascades, and negative checks (tampered
+verifier, reused code, evil redirect URI, scope escalation) — including after a
+full cold restart of every process. See "Local runbook" below.
 
 ## Layout
 
@@ -55,7 +57,7 @@ repository** at `OAuthPKCE_PoC/`; each can be extracted to its own repo later un
 Read in this order: `docs/README.md` → `docs/requirements.md` → `docs/architecture.md`
 → `docs/design.md` → `docs/implementation_plan.md`.
 
-## Local runtime (target, once implemented)
+## Local runbook (no Docker)
 
 | Process | Port |
 |---|---|
@@ -64,3 +66,30 @@ Read in this order: `docs/README.md` → `docs/requirements.md` → `docs/archit
 | `user-app-a` | 3001 |
 | `integrator-app-b` | 3002 |
 | PostgreSQL | 5432 |
+
+Prerequisites on this machine: Postgres.app running, Temurin Java 25,
+Node via nvm (`~/.nvm/versions/node/v26.15.0/bin` on PATH), Keycloak 26.8.2
+tarball extracted at `~/tools/keycloak-26.8.2` (see `repos/core-auth-server/README.md`).
+
+```bash
+# 0. Databases (once): createdb keycloak; createdb core; createdb integrator
+# 1. Keycloak (realm `core` is created by the seed on a fresh DB; see auth README)
+bash repos/core-auth-server/run-keycloak.sh &        # http://localhost:8080
+node repos/core-auth-server/scripts/seed.mjs         # idempotent; prints dummy local values
+# 2. Core App + APIs
+cp repos/core-resource-api/env.example repos/core-resource-api/.env   # defaults match seed dummies
+(cd repos/core-resource-api && pnpm install && pnpm db:migrate && pnpm db:seed && pnpm dev)   # :3000
+# 3. Case 1 (optional): open http://localhost:3000 → log in (demo user Alice, creds in
+#    core-auth-server env.example) → My Apps → Register app (pick scopes) → copy the
+#    one-time credential into repos/user-app-a/.env (APP_A_CLIENT_ID / APP_A_CLIENT_SECRET
+#    / APP_A_SCOPES) → (cd repos/user-app-a && pnpm install && pnpm dev) → :3001
+# 4. Case 2: cp repos/integrator-app-b/env.example repos/integrator-app-b/.env
+(cd repos/integrator-app-b && pnpm install && pnpm db:migrate && pnpm dev)                     # :3002
+# Demo: B → "Connect to Core App" → Core picker (choose APIs) → Keycloak login/consent →
+# back in B connected via an installation; revoke either connection from Core (Connected
+# Apps / My Apps) and watch A/B flip to disconnected immediately.
+```
+
+All `.env` files are git-ignored (`env.example` templates carry the documented local
+dummy values). Known PoC simplifications are listed per-repo in each README and in
+`docs/design.md` §5 (verified Keycloak 26.8.2 behaviours).
