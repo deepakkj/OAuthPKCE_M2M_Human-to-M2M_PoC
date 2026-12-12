@@ -140,7 +140,19 @@ async function main() {
   const realmMgmt = await clientById('realm-management');
   const adminClient = await clientById('core-admin-service');
   const saUser = await api(`/clients/${adminClient.id}/service-account-user`);
-  const wanted = ['manage-clients', 'view-clients', 'view-users', 'query-clients', 'query-users', 'manage-users'];
+  // KC 26.8.2: admin-service token needs kc-admin-api as a DEFAULT client scope
+  // plus the realm-admin role (added above) or Admin API calls 401/403
+  // (verified in Phase 2 integration; master-token smoke tests masked this).
+  if (!(adminClient.defaultClientScopes ?? []).includes('kc-admin-api')) {
+    // NOTE: PUT /clients/{id} ignores defaultClientScopes on 26.8.2 — use the
+    // dedicated endpoint PUT /clients/{id}/default-client-scopes/{scopeId}.
+    const allScopes = await api('/client-scopes');
+    const kcScope = (allScopes ?? []).find((s) => s.name === 'kc-admin-api');
+    if (!kcScope) throw new Error('kc-admin-api client scope missing in realm');
+    await api(`/clients/${adminClient.id}/default-client-scopes/${kcScope.id}`, { method: 'PUT', body: '{}' });
+    console.log('added kc-admin-api default scope to core-admin-service');
+  }
+  const wanted = ['manage-clients', 'view-clients', 'view-users', 'query-clients', 'query-users', 'manage-users', 'realm-admin'];
   const available = await api(`/clients/${realmMgmt.id}/roles`);
   const availableNames = new Set(available.map((r) => r.name));
   const toAssign = wanted.filter((n) => availableNames.has(n)).map((name) => ({ id: available.find((r) => r.name === name).id, name }));
