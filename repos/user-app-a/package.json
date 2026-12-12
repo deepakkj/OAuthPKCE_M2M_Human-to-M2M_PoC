@@ -1,13 +1,27 @@
 {
   "name": "user-app-a",
-  "version": "0.0.0",
+  "version": "0.1.0",
   "private": true,
   "type": "module",
-  "description": "PoC skeleton only — Case 1 M2M client (client_credentials). Implementation pending approval (see ../../docs/implementation_plan.md Phase 4).",
-  "engines": { "node": ">=20" },
+  "description": "Case 1 M2M client (client_credentials): fetches/caches access credentials and calls Core REST APIs.",
+  "engines": {
+    "node": ">=20"
+  },
   "scripts": {
-    "dev": "echo 'Not implemented yet — awaiting approval. See ../../docs/implementation_plan.md Phase 4.'",
-    "build": "echo 'Not implemented yet — awaiting approval.'",
-    "test": "echo 'Not implemented yet — awaiting approval.'"
+    "dev": "tsx watch src/index.ts",
+    "build": "tsc -p tsconfig.json",
+    "start": "node dist/index.js",
+    "test": "vitest run"
+  },
+  "dependencies": {
+    "dotenv": "^18.0.10",
+    "fastify": "^5.12.9",
+    "zod": "^4.6.7"
+  },
+  "devDependencies": {
+    "@types/node": "^26.6.12",
+    "tsx": "^4.23.15",
+    "typescript": "^7.0.2",
+    "vitest": "^5.1.2"
   }
 }
