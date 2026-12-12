@@ -1,8 +1,8 @@
 # 4 — Implementation Plan (for the implementing AI/developer)
 
-> **STOP RULE:** Development starts only after the user explicitly approves proceeding.
-> This document was written at the docs/scaffolding stage; the repo folders exist as
-> skeletons (README/package.json/.env.example/src placeholder) with **no application logic**.
+> **STATUS:** Development started 2026-12-13 on the user's explicit instruction.
+> Phase 0–1 complete (see as-built notes); Phases 2–5 in progress via the
+> parent-orchestrated sub-agent workflow below.
 
 Conventions for every phase: TypeScript + ESM; Fastify in Node repos; `pnpm`; Postgres
 migrations as numbered SQL files run by `pnpm db:migrate`; secrets only in `.env`

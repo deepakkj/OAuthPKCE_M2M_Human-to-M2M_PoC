@@ -18,9 +18,11 @@ the PoC end-to-end from these documents alone**. Do not rely on the original cha
 - ✅ Requirements/architecture/design/plan documented (this folder).
 - ✅ Repo skeleton folders created under `../repos/` with placeholder READMEs only.
 - ✅ Parent folder git-initialised.
-- ⏸️ **Development is approved but ON HOLD** at the user's instruction ("do not start
-  development yet"). Do not begin Phase 0 until the user says go; then work phase by
-  phase, updating these docs as-built.
+- ▶️ **Development started 2026-12-13** (user said go). Phase 0 (environment) and
+  Phase 1 (Keycloak 26.8.2 realm/seed + Admin API verification) complete and committed;
+  Phases 2–5 being built by parallel worker sub-agents against the frozen contracts.
+  See `implementation_plan.md` as-built notes. Keycloak 26.8.2 quirks found in Phase 1
+  are recorded in `design.md` §5 — read that before touching Admin API code.
 
 ## Non-negotiable decisions (summary; rationale in `architecture.md` §7)
 
@@ -56,9 +58,8 @@ the PoC end-to-end from these documents alone**. Do not rely on the original cha
   Java 25; if not, install JDK 21 alongside (multiple JDKs coexist fine on macOS) and
   point `JAVA_HOME` at it. Phase 0 also downloads the pinned Keycloak tarball locally.
 - Git identity is configured (`Deepak Kumar Jain`); the docs/scaffolding stage is committed.
-- **Development is approved for a later start but is currently ON HOLD at the user's
-  instruction** ("Approved. do not start development yet") — do not begin Phase 0+ until
-  the user says go.
+- **Development started 2026-12-13** at the user's instruction ("start the development
+  as mentioned in /Users/deepak/Projects/OAuthPKCE_PoC folder").
 - `docs/` and `repos/` pre-existed and were empty; `.DS_Store` files may appear — covered
   by the root `.gitignore`.
 
