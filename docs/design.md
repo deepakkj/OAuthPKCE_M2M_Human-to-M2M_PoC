@@ -310,14 +310,14 @@ Phase 0/1 and then frozen into repo READMEs/`run-*.sh`.
 
 ```bash
 # Prerequisites (macOS): Homebrew, nvm. One-time:
-brew install postgresql@16 openjdk@21   # Java 21 required by Keycloak
-brew services start postgresql@16
+# Already on this machine: PostgreSQL 19 via Postgres.app (running) and Temurin OpenJDK 25 LTS.
+# Only if the pinned Keycloak requires Java 21: brew install openjdk@21  (coexists with 25)
 # Node via nvm (per repo .nvmrc, LTS).  Keycloak: download pinned tarball to ~/tools/keycloak-<ver> (outside git)
 
 createdb keycloak; createdb core; createdb integrator   # (auth + per-repo migrate scripts own the rest)
 
 # Keycloak (core-auth-server/run-keycloak.sh):
-export JAVA_HOME=$(/usr/libexec/java_home -v 21)
+export JAVA_HOME=$(/usr/libexec/java_home)   # Temurin 25; use -v 21 if pinned Keycloak needs JDK 21
 ~/tools/keycloak-<ver>/bin/kc.sh start-dev --http-port=8080 \
   --db=postgres --db-url=jdbc:postgresql://localhost:5432/keycloak \
   --db-username=<pguser> --db-password=<REDACTED:credential> --import-realm   # realm/core-realm.json from core-auth-server

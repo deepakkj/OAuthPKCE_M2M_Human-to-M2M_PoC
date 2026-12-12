@@ -11,10 +11,12 @@ this plan's "as-built notes" when reality deviates from `design.md`.
 
 ## Phase 0 — Environment setup (local, no Docker)
 
-- [ ] Install via Homebrew: `postgresql@16`, `openjdk@21`; start Postgres service.
+- [ ] Postgres: already installed (Postgres.app 19, running) — skip Homebrew install;
+      just confirm `pg_isready`/connection. Java: Temurin 25 LTS already installed —
+      verify the pinned Keycloak version supports Java 25, else install JDK 21 alongside.
 - [ ] Node via nvm: create `.nvmrc` (current LTS) in each Node repo; `nvm install/use`.
 - [ ] Download pinned Keycloak 26.x tarball to `~/tools/` (outside git); record version,
-      URL, date in `core-auth-server/README.md`. Set `JAVA_HOME` (`/usr/libexec/java_home -v 21`).
+      URL, date in `core-auth-server/README.md`. Set `JAVA_HOME` (`/usr/libexec/java_home`, or `-v 21` if JDK 21 was installed alongside).
 - [ ] Create Postgres databases `keycloak`, `core`, `integrator`.
 - **Gate:** `psql --version`, `java -version`, `node -v`, `kc.sh --version` all print sane versions.
 

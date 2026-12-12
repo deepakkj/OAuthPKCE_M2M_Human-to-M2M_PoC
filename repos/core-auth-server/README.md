@@ -17,7 +17,8 @@ run-keycloak.sh         # kc.sh start-dev --import-realm with local Postgres
 themes/                 # only if custom login/consent theming proves necessary
 ```
 
-Prerequisites (Phase 0): Java 21 (`JAVA_HOME` via `/usr/libexec/java_home -v 21`),
+Prerequisites (Phase 0): Java — Temurin 25 LTS is installed (`JAVA_HOME` via
+`/usr/libexec/java_home`); verify pinned Keycloak supports it, else install JDK 21 alongside.
 PostgreSQL 16 with database `keycloak`, pinned Keycloak 26.x tarball in `~/tools/`.
 Run order and env vars: see `../../docs/design.md` §12–13. Record the exact versions
 used here during implementation.

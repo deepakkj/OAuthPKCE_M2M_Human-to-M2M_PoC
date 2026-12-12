@@ -50,8 +50,11 @@ the PoC end-to-end from these documents alone**. Do not rely on the original cha
   `/Applications/Postgres.app/Contents/Versions/latest/bin/psql`, not on the default
   PATH). The brew `postgresql@16` install in Phase 0 is therefore unnecessary — use
   Postgres.app, but create the `keycloak`/`core`/`integrator` databases in Phase 0.
-- **Java is NOT installed yet** — Phase 0 installs OpenJDK 21 (e.g. via Homebrew) and
-  downloads a pinned Keycloak tarball locally.
+- **Java is installed: Temurin OpenJDK 25.0.5.1 LTS** at
+  `/Library/Java/JavaVirtualMachines/temurin-25.jdk` (`JAVA_HOME` via
+  `/usr/libexec/java_home`). Phase 0 must verify the pinned Keycloak version supports
+  Java 25; if not, install JDK 21 alongside (multiple JDKs coexist fine on macOS) and
+  point `JAVA_HOME` at it. Phase 0 also downloads the pinned Keycloak tarball locally.
 - Git identity is configured (`Deepak Kumar Jain`); the docs/scaffolding stage is committed.
 - **Development is approved for a later start but is currently ON HOLD at the user's
   instruction** ("Approved. do not start development yet") — do not begin Phase 0+ until
