@@ -24,7 +24,7 @@ export interface MapperSpec {
   config: Record<string, string>;
 }
 
-export function hardcodedMapper(claimName: string, value: string): MapperSpec {
+export function hardcodedMapper(claimName: string, value: string, idToken = true): MapperSpec {
   return {
     name: claimName,
     protocol: 'openid-connect',
@@ -34,7 +34,9 @@ export function hardcodedMapper(claimName: string, value: string): MapperSpec {
       'claim.name': claimName,
       'claim.value': value,
       'jsonType.label': 'String',
-      'id.token.claim': 'true',
+      // aud must be access-token only: with id.token.claim=true Keycloak 26.8.2
+      // overwrites the ID-token aud (expected = client_id) with core-api.
+      'id.token.claim': idToken ? 'true' : 'false',
       'access.token.claim': 'true',
       'introspection.token.claim': 'true',
       'userinfo.token.claim': 'false',
@@ -50,7 +52,7 @@ export function dynamicMappers(opts: {
   extraValue: string;
 }): MapperSpec[] {
   return [
-    hardcodedMapper('aud', 'core-api'),
+    hardcodedMapper('aud', 'core-api', false),
     hardcodedMapper('user_id', opts.ownerUserId),
     hardcodedMapper('email', opts.ownerEmail),
     hardcodedMapper(opts.extraClaim, opts.extraValue),

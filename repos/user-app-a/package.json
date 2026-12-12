@@ -14,6 +14,7 @@
     "test": "vitest run"
   },
   "dependencies": {
+    "@fastify/formbody": "^9.0.2",
     "dotenv": "^18.0.10",
     "fastify": "^5.12.9",
     "zod": "^4.6.7"

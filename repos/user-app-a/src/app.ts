@@ -1,4 +1,5 @@
 import Fastify, { type FastifyInstance, type FastifyReply } from 'fastify';
+import formbody from '@fastify/formbody';
 import { defaultConfig, type AppConfig } from './config.js';
 import {
   TokenClient,
@@ -206,6 +207,8 @@ export function buildApp(deps: BuildAppDeps = {}): FastifyInstance {
       }));
 
   const app = Fastify({ logger: deps.logger ?? false });
+  // Browser button forms POST urlencoded bodies; without a parser Fastify 415s.
+  void app.register(formbody);
 
   app.get('/healthz', async () => ({ ok: true }));
 

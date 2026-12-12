@@ -68,7 +68,14 @@ export async function registerAuth(app: FastifyInstance, opts: AuthPluginOpts): 
         return stubbed;
       }
       try {
-        return await verifyAccessJwt(opts.cfg.issuer, presented);
+        const actor = await verifyAccessJwt(opts.cfg.issuer, presented);
+        // Defense in depth (KC 26.8.2 access tokens may omit sub; seed stamps it
+        // via a mapper, but resolve by email if absent so delegated flows hold).
+        if (!actor.userId && actor.email) {
+          const { rows } = await opts.pool.query('SELECT id FROM users_mirror WHERE email = $1', [actor.email]);
+          if (rows[0]) actor.userId = String((rows[0] as { id: unknown }).id);
+        }
+        return actor;
       } catch {
         throw httpError(401, 'invalid_token', 'Bearer credential is invalid or expired.');
       }

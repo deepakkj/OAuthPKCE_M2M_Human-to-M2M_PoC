@@ -124,15 +124,28 @@ async function main() {
 
   // Fixed clients: ensure aud=core-api hardcoded mapper (realm creation via
   // Admin API drops 'oidc-audience-resolver' mappers on 26.8.2; verified).
+  // aud is ACCESS-token only: id.token.claim=true would overwrite ID-token aud
+  // (expected = client_id) with core-api (verified Phase 6 integration).
+  // Also ensure a user-property mapper stamping `sub` on access tokens:
+  // Keycloak 26.8.2 access tokens otherwise carry NO sub claim (verified),
+  // which design §6 delegated-token contract (sub = user uuid) requires.
   for (const fixedId of ['core-app', 'integrator-platform']) {
     const fixed = await clientById(fixedId);
     const models = await api(`/clients/${fixed.id}/protocol-mappers/models`);
-    if (!(models ?? []).some((m) => m.name === 'aud-core-api')) {
+    const names = new Set((models ?? []).map((m) => m.name));
+    if (!names.has('aud-core-api')) {
       await api(`/clients/${fixed.id}/protocol-mappers/models`, {
         method: 'POST',
-        body: JSON.stringify({ name: 'aud-core-api', protocol: 'openid-connect', protocolMapper: 'oidc-hardcoded-claim-mapper', consentRequired: false, config: { 'claim.name': 'aud', 'claim.value': 'core-api', 'jsonType.label': 'String', 'id.token.claim': 'true', 'access.token.claim': 'true' } }),
+        body: JSON.stringify({ name: 'aud-core-api', protocol: 'openid-connect', protocolMapper: 'oidc-hardcoded-claim-mapper', consentRequired: false, config: { 'claim.name': 'aud', 'claim.value': 'core-api', 'jsonType.label': 'String', 'id.token.claim': 'false', 'access.token.claim': 'true' } }),
       });
       console.log(`added aud-core-api mapper to ${fixedId}`);
+    }
+    if (!names.has('sub')) {
+      await api(`/clients/${fixed.id}/protocol-mappers/models`, {
+        method: 'POST',
+        body: JSON.stringify({ name: 'sub', protocol: 'openid-connect', protocolMapper: 'oidc-usermodel-property-mapper', consentRequired: false, config: { 'claim.name': 'sub', 'jsonType.label': 'String', 'user.attribute': 'id', 'id.token.claim': 'false', 'access.token.claim': 'true', 'userinfo.token.claim': 'false', 'introspection.token.claim': 'true' } }),
+      });
+      console.log(`added sub mapper to ${fixedId}`);
     }
   }
 
