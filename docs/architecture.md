@@ -63,7 +63,7 @@ sequenceDiagram
     U->>C: Register app + select scopes
     C->>KC: Admin API create client (user-app-*, service account, selected scopes, claim mappers)
     KC-->>C: client_id + secret (once)
-    C-->>U: show secret once; user pastes into App A <REDACTED:prompt-injection>
+    C-->>U: show secret once; user pastes into App A `.env`
     A->>KC: POST /token client_credentials (+scope)
     KC-->>A: JWT (sub=service acct, user_id+email claims)
     A->>C: GET /api/v1/accounts Bearer

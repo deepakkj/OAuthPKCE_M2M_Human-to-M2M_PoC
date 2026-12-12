@@ -18,9 +18,11 @@ users handing API keys to third-party integrators.
 
 ## Status
 
-**Documentation / scaffolding phase complete and committed. Application development
-has NOT started**: the user has approved the plan but instructed to hold off starting
-development until further notice. See `docs/implementation_plan.md` §0 (gate).
+**Development in progress** (parent-orchestrated, per `docs/implementation_plan.md`):
+Phase 0 (environment) and Phase 1 (Keycloak realm + seed + Admin API verification)
+are complete — Keycloak 26.8.2 runs locally on Java 25 with the `core` realm,
+demo users and fixed clients seeded. Phases 2–5 (the three Node apps) are being
+built against the frozen contracts in `docs/design.md`.
 
 ## Layout
 

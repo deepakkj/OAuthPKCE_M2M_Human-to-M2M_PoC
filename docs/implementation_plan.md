@@ -30,7 +30,7 @@ this plan's "as-built notes" when reality deviates from `design.md`.
 - [ ] `run-keycloak.sh`: starts Keycloak with `--import-realm` + postgres settings (§12 of design).
 - [ ] Seed script (`scripts/seed.ts` or `.mjs`): create demo users Alice/Bob via Admin API
       (bootstrap admin from env), ensure fixed-client secrets are set/rotated locally,
-      print the secrets the operator must paste into resource-api/App B `<REDACTED:prompt-injection>` files.
+      print the secrets the operator must paste into resource-api/App B ``.env`` files.
       Idempotent: re-running must not duplicate users/clients.
 - **Gate (curl smoke tests, record transcripts in auth README):**
   - `GET /.well-known/openid-configuration` 200, JWKS reachable.
@@ -100,7 +100,9 @@ this plan's "as-built notes" when reality deviates from `design.md`.
 
 | Phase | Date | Versions used (Node/Keycloak/Postgres/Fastify) | Deviations from design.md & why |
 |---|---|---|---|
-| 0–6 | _pending approval_ | — | — |
+| 0 | 2026-12-13 | Node v26.15.0 (nvm path, pnpm 10.34.10), Postgres 19 (Postgres.app), Temurin Java 25.0.5.1, Keycloak 26.8.2 (latest stable 26.x; SHA256 in core-auth-server README) | Java 25 works with KC 26.8.2 (`kc.sh --version` OK) — no JDK 21 needed. DBs `keycloak`/`core`/`integrator` created. |
+| 1 | 2026-12-13 | Keycloak 26.8.2 on Java 25 | Deviations verified in smoke tests, recorded in `design.md` §5: `--import-realm` did not import on start-dev (seed creates realm via Admin API from same JSON; two import-only fields omitted); dynamic-client credential supplied in create payload (`secret` field) + fetch via client-secret endpoint works; hardcoded-claim provider id is `oidc-hardcoded-claim-mapper`; audience via hardcoded `aud` claim mapper (audience-resolver provider not found on clients); consent delete path takes clientId string, not UUID; offline-token issuance additionally requires granting demo users the realm role `offline_access` (seed does this; Keycloak source-verified gate); `run-keycloak.sh` pins `--hostname=http://localhost:8080`. Smoke-verified: discovery/JWKS 200, PKCE S256 code flow (login+consent→code→tokens with email/aud/scope/refresh/id), plain-PKCE authorize rejected, dynamic-client hardcoded claims present, unselected scope → `invalid_scope`, disable → `invalid_client`. |
+| 2–6 | _in progress_ | — | — |
 
 ## Agent execution strategy (parent + parallel sub-agents) — REQUIRED
 

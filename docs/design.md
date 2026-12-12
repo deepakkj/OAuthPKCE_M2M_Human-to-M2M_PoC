@@ -66,7 +66,7 @@ Mappers on fixed clients: `aud` mapper → `core-api` (audience) on `core-app` +
 Never enable standard/direct flows on dynamic clients. Hardcoded mapper config shape
 (verify against pinned version):
 ```json
-{ "name": "user_id", "protocol": "openid-connect", "protocolMapper": "oidc-hardcoded-claim",
+{ "name": "user_id", "protocol": "openid-connect", "protocolMapper": "oidc-hardcoded-claim-mapper",
   "config": { "claim.name": "user_id", "claim.value": "<owner-user-uuid>", "jsonType.label": "String", "id.token.claim": "true", "access.token.claim": "true" } }
 ```
 
@@ -74,7 +74,7 @@ Never enable standard/direct flows on dynamic clients. Hardcoded mapper config s
 
 Keycloak users (passwords are local-PoC only, set via seed script env/defaults, documented
 in auth README, never production):
-`<REDACTED:pii>` (primary demo user), `<REDACTED:pii>` (second user proving data
+`alice@example.com` (primary demo user), `bob@example.com` (second user proving data
 isolation). Enable email-as-username per pinned-version realm settings. The `core` DB
 mirrors these users' ids/emails/names and owns their demo data.
 
@@ -95,12 +95,15 @@ Base: `http://localhost:8080/admin/realms/core`. Get a service-account token via
 `client_credentials` for `core-admin-service`, cache until ~80% TTL. Verify endpoint
 shapes on the pinned version in Phase 1:
 
-| Purpose | Call (expected shape) |
+| Purpose | Call (verified shape on Keycloak 26.8.2, Phase 1 smoke tests 2026-12-13) |
 |---|---|
-| Create dynamic client | `POST /clients` with §3.2 payload incl. `protocolMappers`, `optionalClientScopes` = selected scopes (Keycloak scope *names*; resolve scope UUIDs if API requires: `GET /client-scopes`) |
-| Reveal secret once | `GET /clients/{uuid}/client-secret` → store/return once, never log |
-| Disable client (revoke app/installation) | `GET /clients?clientId=...` → `PUT /clients/{uuid}` `{enabled:false}` |
-| Delete delegated consent (revoke integrator) | `DELETE /users/{userId}/consents/{clientUuid}` (verify exact path on pinned version) |
+| Create dynamic client | `POST /clients` with §3.2 payload incl. `protocolMappers` and a server-generated client credential supplied in the create payload (`secret` field, verified) and `optionalClientScopes` = selected scope names. Hardcoded-claim mapper provider id in 26.8.2 is `oidc-hardcoded-claim-mapper` (the shorter export-era id is silently dropped). Belt-and-braces: after create, `GET /clients/{uuid}/protocol-mappers/models` and `POST` any missing mapper to that endpoint (409 = already exists). |
+| Reveal secret once | `GET /clients/{uuid}/client-secret` works (200, `value` field) when the credential was supplied at creation; clients created without one returned 404 in smoke tests — hence supply-at-create above. Store/return once, never log. |
+| Disable client (revoke app/installation) | `GET /clients?clientId=...` → `PUT /clients/{uuid}` `{enabled:false}` (verified: subsequent token request → `invalid_client`) |
+| Delete delegated consent (revoke integrator) | `DELETE /users/{userId}/consents/{clientId}` where the last segment is the **clientId string** (e.g. `integrator-platform`), NOT the client UUID (UUID form → `Client not found`; string form → 204, verified) |
+| Audience claim | Use a hardcoded-claim mapper with claim name `aud` and value `core-api` (verified). The `oidc-audience-resolver` provider is not found on the client protocol-mappers endpoint in 26.8.2 and is dropped on realm creation. |
+| Offline tokens | Issuance requires the **user** to hold the realm role named `offline_access` (Keycloak source: `TokenManager.getAccess` intersects deep user role mappings with scope mappings; `UserSessionManager.isOfflineTokenAllowed`). Seed grants this role to the demo users. Without it the code exchange fails `not_allowed` when `offline_access` is requested. Also: do not hand-define an `offline_access` client scope in the realm JSON — Keycloak auto-creates the built-in one; a hand-defined copy shadowed it (both forms refused tokens until the user-role grant). |
+| Realm creation / import | `kc.sh start-dev --import-realm` did **not** import from `$KC_HOME/import` in 26.8.2 (no import log, realm missing). Seed creates the realm via `POST /admin/realms` from `realm/core-realm.json` instead (same file). Two import-only fields must be omitted for this API: realm `revokeRefreshTokenOnTabSwitch` and client `oauth2DeviceAuthorizationGrantEnabled` (26.8.2 representations reject them). `run-keycloak.sh` also pins `--hostname=http://localhost:8080` (dev-mode cookie/hostname handling otherwise breaks browser logins). |
 | (Optional) revoke refresh token | `POST {issuer}/protocol/openid-connect/revoke` with `refresh_token` + client auth (App B may do this for its own bootstrap token) |
 
 Failure handling: if Admin API create succeeds but DB insert fails (or vice versa), delete/
@@ -320,7 +323,7 @@ createdb keycloak; createdb core; createdb integrator   # (auth + per-repo migra
 export JAVA_HOME=$(/usr/libexec/java_home)   # Temurin 25; use -v 21 if pinned Keycloak needs JDK 21
 ~/tools/keycloak-<ver>/bin/kc.sh start-dev --http-port=8080 \
   --db=postgres --db-url=jdbc:postgresql://localhost:5432/keycloak \
-  --db-username=<pguser> --db-password=<REDACTED:credential> --import-realm   # realm/core-realm.json from core-auth-server
+  --db-username=<pguser> --db-password=${KEYCLOAK_DB_PASSWORD:-} --import-realm   # realm/core-realm.json from core-auth-server
 
 # Per repo: cp .env.example .env (fill secrets) → pnpm install → pnpm db:migrate → pnpm db:seed (where applicable) → pnpm dev
 ```

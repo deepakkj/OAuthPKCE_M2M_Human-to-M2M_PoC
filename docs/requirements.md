@@ -41,7 +41,7 @@ The PoC must demonstrate replacing both patterns with **OAuth 2.1**, including P
 3. Core creates an OAuth client in Keycloak (user-owned, confidential, service account),
    restricted to exactly the selected scopes. `client_id`/`secret` shown **once**.
 4. User configures App A (server-side env) with those credentials.
-5. App A (no human present) requests a token: <REDACTED:credential> /token`,
+5. App A (no human present) requests a token: POST {issuer}/protocol/openid-connect/token /token`,
    `grant_type=client_credentials`, `scope=<selected scopes>`, client-secret auth.
 6. App A calls `GET /api/v1/...` with `Authorization: Bearer <jwt>`. Only the owning
    user's data, only within granted scopes.

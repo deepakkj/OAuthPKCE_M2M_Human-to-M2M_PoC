@@ -1,0 +1,12 @@
+{
+  "name": "core-auth-server",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "Keycloak config-as-code for OAuthPKCE PoC: realm export, seed script, local run script. No Keycloak fork.",
+  "engines": { "node": ">=20" },
+  "scripts": {
+    "seed": "node scripts/seed.mjs",
+    "start": "bash run-keycloak.sh"
+  }
+}
