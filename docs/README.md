@@ -64,6 +64,12 @@ the PoC end-to-end from these documents alone**. Do not rely on the original cha
 
 ## How the implementing model should work
 
+**Required execution mode:** parent-orchestrated multi-agent workflow — the parent agent
+owns gates/contracts/integration/commits and spawns parallel worker + tester sub-agents
+on disjoint repos/units (see `implementation_plan.md` §"Agent execution strategy" for
+roles, parallel blocks, and concurrency limits). Sequential gates (environment,
+Keycloak verification, integrated demo) stay parent-owned.
+
 Follow `implementation_plan.md` phase gates. After each phase: run its verification
 steps, record actual versions/URLs in the relevant repo README, and amend these docs if
 implementation forced a deviation (note it as an ADR amendment, don't silently drift).

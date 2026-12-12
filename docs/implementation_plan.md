@@ -102,6 +102,47 @@ this plan's "as-built notes" when reality deviates from `design.md`.
 |---|---|---|---|
 | 0–6 | _pending approval_ | — | — |
 
+## Agent execution strategy (parent + parallel sub-agents) — REQUIRED
+
+Development and testing **must** use a parent-agent-orchestrated, multi-agent workflow.
+A single agent working strictly sequentially end-to-end is not the expected mode.
+
+### Roles
+
+| Role | Owns |
+|---|---|
+| **Parent / orchestrator agent** | Overall goal, phase gates, frozen contracts (`design.md` §7 API + §8 schemas), task decomposition, spawning/joining sub-agents, integration, end-to-end verification, commits, doc as-built updates. Only the parent merges sub-agent output into the tree and advances phases. |
+| **Worker sub-agents** (parallel) | One bounded unit each: a single repo or a single phase slice (e.g. "Phase 2 resource-api JWT plugin", "Phase 4 user-app-a"). |
+| **Tester / reviewer sub-agents** (parallel, read-mostly) | Per-repo unit tests, security review against the OAuth 2.1 checklist (`requirements.md` §1.5), and the Phase-6 test matrix (design §11) — run independently of the workers who wrote the code. |
+
+### Parallelisation rules
+
+1. **Disjoint ownership:** parallel workers must own disjoint directories (different repos,
+   or disjoint subtrees) and disjoint databases. One writer per directory at a time; if two
+   units need the same files, the parent serialises them or splits the tree first.
+2. **Freeze contracts before fan-out:** the parent must freeze the relevant `design.md`
+   contract (API paths/payloads, claim names, table schemas, env catalogue) before spawning
+   parallel workers against it. Contract changes mid-flight go through the parent only.
+3. **Sequential gates remain sequential** (parent-owned, not parallelisable):
+   Phase 0 environment → Phase 1 Keycloak version/Admin-API verification (its results amend
+   `design.md` §5) → Phase 2/3 core contracts → dependent client work → Phase 6 integrated demo.
+4. **Known safe parallel blocks** (once their gates pass): Phase 4 (`user-app-a`) ∥
+   Phase 5 App-B slices; per-repo test suites ∥ security review; README drafting per repo.
+5. **Shared-resource limits:** sub-agents must not concurrently run DB migrations, Keycloak
+   realm imports, or occupy the same ports (3000/3001/3002/8080). Integration runs are
+   parent-owned and sequential.
+6. **Reporting:** each worker returns: files changed, commands run + real output, gate/test
+   results, deviations. The parent re-runs key verification itself before accepting — a
+   worker's claim alone is not evidence. Parent commits per phase (rule 5 below).
+
+### Testing split
+
+- Workers: unit/integration tests inside their unit (Fastify `inject`, crypto round-trips).
+- Tester sub-agents (parallel with integration prep): design §11 matrix T1–T14 mapped to
+  owners — T1–T3/T11–T12/T14 for App A + resource-api, T4–T10/T13 for App B + picker +
+  installation, plus negative/security cases (PKCE tamper, redirect mismatch, scope escalation).
+- Parent: cold-start runbook pass + the `requirements.md` §1.6 demo script (acceptance gate).
+
 ## Definition of done (whole PoC)
 
 - [ ] All 4 repos run locally with the documented commands; no Docker anywhere.
@@ -118,3 +159,4 @@ this plan's "as-built notes" when reality deviates from `design.md`.
 4. Never trust client-supplied scopes, `user_id`, or redirect URIs — server derives from JWT/registry.
 5. Commit incrementally per phase in the parent repo; conventional messages (`phase1: …`).
 6. If Keycloak's pinned version contradicts `design.md`, fix the docs in the same commit as the code.
+7. Work via the parent + parallel sub-agent strategy above; never let two agents write the same directory concurrently, and never accept a sub-agent's result without parent re-verification.
