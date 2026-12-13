@@ -12,6 +12,14 @@ import { readFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
+// Load ../.env when present (copy of env.example, git-ignored). Values already
+// set in the shell win (process.loadEnvFile never overrides existing vars).
+try {
+  process.loadEnvFile(join(dirname(fileURLToPath(import.meta.url)), '..', '.env'));
+} catch {
+  // No local env file — fall back to shell env / documented PoC defaults.
+}
+
 const BASE = (process.env.KEYCLOAK_BASE_URL ?? 'http://localhost:8080').replace(/\/$/, '');
 const ADMIN = process.env.KEYCLOAK_ADMIN ?? 'admin';
 const adminPw = process.env.KEYCLOAK_ADMIN_PASSWORD ?? 'admin';
@@ -68,6 +76,21 @@ async function main() {
     });
     if (!createRes.ok) throw new Error(`realm creation failed (${createRes.status}): ${await createRes.text()}`);
     console.log(`created realm "${REALM}" from realm/core-realm.json`);
+  }
+
+  // Custom consent UI (Option 1, design §3.4): select the core-consent theme
+  // staged by run-keycloak.sh into $KC_HOME/themes. Safe to re-run. If the
+  // theme files are not staged yet, login/consent pages would fail to render,
+  // so warn loudly but do not fail the rest of the seed.
+  const CONSENT_THEME = 'core-consent';
+  try {
+    const currentRealm = await api('');
+    if ((currentRealm.loginTheme ?? '') !== CONSENT_THEME) {
+      await api('', { method: 'PUT', body: JSON.stringify({ realm: REALM, loginTheme: CONSENT_THEME }) });
+      console.log(`set realm loginTheme=${CONSENT_THEME} (restart via run-keycloak.sh if the theme is not staged yet)`);
+    }
+  } catch (e) {
+    console.warn(`WARNING: could not set loginTheme=${CONSENT_THEME}: ${e.message}`);
   }
 
   // API client scopes (realm creation normally creates these; ensure anyway).

@@ -22,13 +22,19 @@ realm/core-realm.json   # realm "core": clients core-app, integrator-platform,
                         # core-admin-service; API client scopes (design §2);
                         # demo users alice@ / bob@ (passwords set by seed, not in JSON)
 scripts/seed.mjs        # idempotent: user passwords, fixed client secrets,
-                        # core-admin-service roles, API scopes; prints .env values
+                        # core-admin-service roles, API scopes, realm loginTheme;
+                        # auto-loads ../.env if present (shell env wins);
+                        # prints .env values
 run-keycloak.sh         # kc.sh start-dev --import-realm + local Postgres, bootstrap admin
 package.json            # "seed" / "start" convenience scripts (no deps)
 env.example             # template -> copy to .env (git-ignored). NOTE: named env.example
                         # not .env.example because local tooling guard blocked that filename
                         # during scaffolding; rename is optional/harmless.
-themes/                 # only if custom login/consent theming proves necessary
+themes/core-consent/    # custom consent UI (Option 1, design §3.4): parent
+                        # keycloak.v2, overrides login/login-oauth-grant.ftl +
+                        # login/resources/css/consent.css; staged into
+                        # $KC_HOME/themes by run-keycloak.sh, selected via
+                        # realm loginTheme (realm JSON + seed)
 ```
 
 ## Run
@@ -42,8 +48,13 @@ node scripts/seed.mjs  # or: pnpm seed / npm run seed
 ```
 
 Realm import happens on Keycloak start (`--import-realm`, file staged into
-`$KEYCLOAK_HOME/import/`). **Re-importing changed realm JSON requires a fresh
+`$KEYCLOAK_HOME/import/`); the same script also stages `themes/core-consent/`
+into `$KEYCLOAK_HOME/themes/` (filesystem theme, no build step; `start-dev`
+serves theme edits without restart). **Re-importing changed realm JSON requires a fresh
 `keycloak` DB** (or delete the realm) — Keycloak's importer does not upsert clients on restart.
+The seed sets `loginTheme=core-consent` on existing realms, so the consent theme
+applies without a DB reset; roll back by setting the realm login theme to
+`keycloak.v2` (see `../../docs/design.md` §3.4).
 
 Seed prints the fixed client secrets to paste into `core-resource-api` / `integrator-app-b` `.env` files.
 Local PoC defaults (in `env.example`): `core-app-dev-secret-change-me`,
@@ -68,6 +79,13 @@ Scripted smoke tests (Python `urllib`, cookie-aware) against the live server:
   hardcoded-claim mappers: its client-credentials token carries
   `user_id`, `email`, `app_id` and `aud` claims as designed.
 - Token request with an unselected scope → `invalid_scope`.
+- Custom consent UI (`core-consent` theme, design §3.4) verified in a real
+  browser (2026-12-13, throwaway user created and deleted afterwards): page
+  shows "Connect to Core App", integrator name, plain-language scope cards with
+  Write access / Stays connected / Setup only badges, revoke note, and
+  Allow/Cancel buttons; all theme CSS returns 200; Allow redirects with
+  `code` + matching `state` to App B callback, Cancel with
+  `error=access_denied` + matching `state`.
 - Admin API verified: create client (credential supplied in create payload),
   fetch client credential (200), disable client (subsequent token request →
   `invalid_client`), delete user consent (204; path segment is the clientId

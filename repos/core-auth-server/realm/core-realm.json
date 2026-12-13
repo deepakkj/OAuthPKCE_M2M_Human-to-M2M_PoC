@@ -2,6 +2,7 @@
   "realm": "core",
   "enabled": true,
   "displayName": "Core PoC",
+  "loginTheme": "core-consent",
   "accessTokenLifespan": 300,
   "accessTokenLifespanForImplicitFlow": 300,
   "ssoSessionIdleTimeout": 1800,

@@ -25,6 +25,13 @@ echo "JAVA_HOME=$JAVA_HOME"
 mkdir -p "$KC_HOME/import"
 cp realm/core-realm.json "$KC_HOME/import/core-realm.json"
 
+# Custom consent theme (Option 1, design §3.4): filesystem themes next to the
+# built-ins are picked up without a build step; start-dev does not cache
+# themes. Stage a fresh copy so removed files cannot linger in the KC home.
+rm -rf "$KC_HOME/themes/core-consent"
+mkdir -p "$KC_HOME/themes"
+cp -R themes/core-consent "$KC_HOME/themes/core-consent"
+
 export KC_BOOTSTRAP_ADMIN_USERNAME="${KEYCLOAK_ADMIN:-admin}"
 export KC_BOOTSTRAP_ADMIN_PASSWORD="${KEYCLOAK_ADMIN_PASSWORD:-admin}"
 

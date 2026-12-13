@@ -1,0 +1,51 @@
+/* core-consent overrides — loaded after the parent keycloak.v2 styles
+   (see theme.properties `styles`). Presentation only. */
+
+.core-consent__lead {
+  margin-block-end: 1.25rem;
+}
+
+.core-consent__heading {
+  margin-block: 1rem 0.5rem;
+}
+
+.core-consent__scopes {
+  display: grid;
+  gap: 0.5rem;
+  margin-block-end: 1rem;
+}
+
+.core-consent__scope {
+  display: flex;
+  align-items: baseline;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  padding: 0.625rem 0.75rem;
+  border: 1px solid var(--pf-v5-global--BorderColor--100, #d2d2d2);
+  border-radius: 0.25rem;
+}
+
+.core-consent__scope-label {
+  font-weight: 600;
+}
+
+.core-consent__badge {
+  padding: 0.125rem 0.5rem;
+  border-radius: 999px;
+  background: var(--pf-v5-global--primary-color--100, #06c);
+  color: #fff;
+  font-size: 0.75rem;
+  font-weight: 600;
+}
+
+.core-consent__badge--write {
+  background: var(--pf-v5-global--warning-color--100, #f0ab00);
+  color: #151515;
+}
+
+.core-consent__note {
+  margin-block-start: 1rem;
+  padding: 0.75rem 1rem;
+  border-inline-start: 4px solid var(--pf-v5-global--primary-color--100, #06c);
+  background: var(--pf-v5-global--palette--blue-50, #e7f1fa);
+}

@@ -74,8 +74,8 @@ tarball extracted at `~/tools/keycloak-26.8.2` (see `repos/core-auth-server/READ
 ```bash
 # 0. Databases (once): createdb keycloak; createdb core; createdb integrator
 # 1. Keycloak (realm `core` is created by the seed on a fresh DB; see auth README)
-bash repos/core-auth-server/run-keycloak.sh &        # http://localhost:8080
-node repos/core-auth-server/scripts/seed.mjs         # idempotent; prints dummy local values
+bash repos/core-auth-server/run-keycloak.sh &        # http://localhost:8080 (also stages the custom consent theme, design §3.4)
+node repos/core-auth-server/scripts/seed.mjs         # idempotent; loads ../.env if present; prints dummy local values
 # 2. Core App + APIs
 cp repos/core-resource-api/env.example repos/core-resource-api/.env   # defaults match seed dummies
 (cd repos/core-resource-api && pnpm install && pnpm db:migrate && pnpm db:seed && pnpm dev)   # :3000

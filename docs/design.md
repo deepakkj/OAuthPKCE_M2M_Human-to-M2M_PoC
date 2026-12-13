@@ -78,6 +78,51 @@ in auth README, never production):
 isolation). Enable email-as-username per pinned-version realm settings. The `core` DB
 mirrors these users' ids/emails/names and owns their demo data.
 
+### 3.4 Custom consent UI (Option 1 — Keycloak theme override)
+
+Chosen over a custom authorization server / external consent endpoint: the consent
+screen is a **theme template override**, so the OAuth flow, Keycloak consent records,
+and the §9 revocation cascades are unchanged — only presentation differs.
+
+- **Theme**: `core-auth-server/themes/core-consent/` (name `core-consent`), parent
+  `keycloak.v2`. Only the consent page is overridden: `login/theme.properties`,
+  `login/login-oauth-grant.ftl`, `login/resources/css/consent.css`. All other login
+  pages come from the parent.
+- **Template name (verified on 26.8.2)**: the consent template is
+  `login-oauth-grant.ftl`; the legacy `consent.ftl` no longer exists in the built-in
+  themes jar.
+- **Customisation**: "Connect to Core App" heading, integrator name + plain-language
+  request copy, scope list as cards with seed consent labels (design §2) plus
+  `Write access` / `Stays connected` / `Setup only` badges, a "You stay in control —
+  revoke anytime in Core → Connected Apps" note, and **Allow access** / **Cancel**
+  buttons.
+- **Contract preserved (do not change)**: form posts to `${url.oauthAction}`, hidden
+  `code` = `${oauth.code}`, submit inputs `name="accept"` (`id="kc-login"`) and
+  `name="cancel"` (`id="kc-cancel"`); client name/scope text rendered via
+  `advancedMsg()`/`msg()` exactly as upstream (untrusted client metadata escaped).
+- **Verified quirks (26.8.2, live-checked 2026-12-13)**:
+  - Theme resources live under `login/resources/css/` — a `login/css/` file 404s.
+  - `styles` in `theme.properties` *replaces* the parent list, so the parent's
+    `css/styles.css` is re-listed first (resolves via parent-theme fallback, 200).
+  - The consent model exposes `consentScreenText` (+ `parameterizedScopeParameter`)
+    only — no raw scope name — so badges key off the seed consent labels
+    (`contains("Create demo")`, `contains("ffline")` — the built-in offline scope's
+    raw text is a message key — and `contains("setup only")`).
+- **Deployment**: `run-keycloak.sh` stages the theme into
+  `$KC_HOME/themes/core-consent` (fresh copy each start). Filesystem themes need no
+  build; `start-dev` does not cache themes, so edits apply on reload. (Production
+  mode would instead require `kc.sh build` or packaging the theme as a providers JAR.)
+- **Selection**: realm `loginTheme = core-consent` — in `realm/core-realm.json` for
+  fresh DBs, and applied idempotently by `seed.mjs` (`PUT /admin/realms/core`) for
+  existing realms (non-fatal warning if the Admin call fails; stage the theme first
+  via `run-keycloak.sh`, otherwise login pages fail to render).
+- **Rollback**: set the realm `loginTheme` back to `keycloak.v2` (Admin Console →
+  Realm settings → Themes, or edit the seed) — instant, no data/flow impact.
+- **Verified** (browser flow, throwaway user created then deleted): custom page
+  renders with all CSS 200 and all three badges; **Allow access** redirects to App B
+  callback with `code` + matching `state`; **Cancel** redirects with
+  `error=access_denied` + matching `state`.
+
 ## 4. Core session (resource-api)
 
 - `GET /auth/login` → redirect to Keycloak `/authorize` (`core-app`, code+PKCE, `openid profile email`).
@@ -198,7 +243,7 @@ OAuth endpoints: Keycloak's own errors (`invalid_grant`, `invalid_scope`, `inval
    `code_challenge_method=S256`; otherwise renders error (no redirect).
 3. User ticks API scopes; Continue builds Keycloak authorize URL:
    `…/protocol/openid-connect/auth?client_id=integrator-platform&response_type=code&scope=openid profile email <selected> installations:write offline_access&code_challenge=…&code_challenge_method=S256&state=…&nonce=…&redirect_uri=<validated>`.
-4. Keycloak login (if no SSO session) → consent screen (selected scopes) → code to App B.
+4. Keycloak login (if no SSO session) → consent screen (selected scopes; custom theme §3.4) → code to App B.
 5. Picker selections are recorded: resource-api inserts `consent_records` row
    (user resolved after callback? chicken-and-egg: record `pending` at picker time with
    challenge/state hash; mark `completed` with user_id/installation_id when App B calls
